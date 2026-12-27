@@ -76,15 +76,15 @@
   <div id="installCard" class="card hide">
     <div class="pill" style="background:#143021;color:var(--green)">Approved ✓</div>
     <h1 style="font-size:18px;margin-top:12px">Install the keyboard</h1>
-    <div class="note" style="margin-top:4px">Your install link is ready (works for about <b>5 minutes</b>). Copy it, then paste it into your sideloader app's import.</div>
+    <div class="note" style="margin-top:4px">The link now ends in <b>.ipa</b>, so URL import should work. Links last ~5 min.</div>
     <button id="copyBtn">Copy install link</button>
+    <button id="dlBtn" class="ghost" style="margin-top:8px">Or download the file</button>
     <button id="freshBtn" class="ghost" style="margin-top:8px">Get a fresh link</button>
     <div id="installMsg" class="msg"></div>
     <div class="note" style="margin-top:4px">
-      <b>Then import it in your app:</b><br><br>
-      <b>ESign:</b> open ESign → <b>Download</b> tab → tap <b>•••</b> → <b>URL</b> → paste the link → it downloads → then <b>Sign</b> and install.<br><br>
-      <b>KSign:</b> open KSign → <b>Downloads</b> (or Library) → <b>+</b> / Import → <b>From URL</b> → paste the link → then sign and install.<br><br>
-      Sign it with <b>your own Apple ID</b> inside the app. If it says the link expired, tap <b>Get a fresh link</b> above and copy again.
+      <b>ESign (easiest):</b> Copy link → open ESign → <b>Download</b> tab → <b>•••</b> → <b>URL</b> → paste → it downloads → <b>Sign</b> → Install.<br><br>
+      <b>KSign:</b> try Copy link → KSign import → <b>From URL</b> → paste. If that errors, tap <b>Or download the file</b> above, then KSign → <b>Import from Files</b> → pick <b>4squadKeyboard.ipa</b>.<br><br>
+      Sign with <b>your own Apple ID</b> inside the app. If a link says expired, tap <b>Get a fresh link</b>.
     </div>
     <button id="instSignOut" class="ghost">Sign out</button>
   </div>
@@ -209,6 +209,14 @@ async function mintLink(silent) {
     return null;
   }
 }
+
+$("dlBtn").onclick = async () => {
+  const url = currentUrl || await mintLink(false);
+  if (!url) return;
+  const m = $("installMsg"); m.className = "msg ok";
+  m.textContent = "Downloading… when it finishes, open KSign/ESign → Import from Files → pick 4squadKeyboard.ipa.";
+  window.location.href = url;
+};
 
 $("copyBtn").onclick = async () => {
   const url = currentUrl || await mintLink(false);
