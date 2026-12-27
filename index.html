@@ -76,17 +76,16 @@
   <div id="installCard" class="card hide">
     <div class="pill" style="background:#143021;color:var(--green)">Approved ✓</div>
     <h1 style="font-size:18px;margin-top:12px">Install the keyboard</h1>
-    <div class="note" style="margin-top:4px">Tap your sideloader app below. It opens with the keyboard ready to install. (Install that app first if you don't have it.)</div>
-    <div class="grid2">
-      <button data-app="ksign">KSign</button>
-      <button data-app="esign">ESign</button>
-      <button data-app="gbox">GBox</button>
-      <button data-app="feather">Feather</button>
-    </div>
-    <button id="copyBtn" class="ghost" style="margin-top:10px">Copy install link</button>
+    <div class="note" style="margin-top:4px">Your install link is ready (works for about <b>5 minutes</b>). Copy it, then paste it into your sideloader app's import.</div>
+    <button id="copyBtn">Copy install link</button>
     <button id="freshBtn" class="ghost" style="margin-top:8px">Get a fresh link</button>
     <div id="installMsg" class="msg"></div>
-    <div class="note">Each link works for about <b>5 minutes</b>, then expires — so a copied link can't be reused by anyone else. If yours expired, tap <b>Get a fresh link</b>. If a sideloader button does nothing, that app isn't installed — install it, then tap <b>Copy install link</b>, open the app, choose <b>Import / +</b> and paste. Sign it with your own Apple ID inside the app.</div>
+    <div class="note" style="margin-top:4px">
+      <b>Then import it in your app:</b><br><br>
+      <b>ESign:</b> open ESign → <b>Download</b> tab → tap <b>•••</b> → <b>URL</b> → paste the link → it downloads → then <b>Sign</b> and install.<br><br>
+      <b>KSign:</b> open KSign → <b>Downloads</b> (or Library) → <b>+</b> / Import → <b>From URL</b> → paste the link → then sign and install.<br><br>
+      Sign it with <b>your own Apple ID</b> inside the app. If it says the link expired, tap <b>Get a fresh link</b> above and copy again.
+    </div>
     <button id="instSignOut" class="ghost">Sign out</button>
   </div>
 
@@ -210,18 +209,6 @@ async function mintLink(silent) {
     return null;
   }
 }
-
-// Sideloader buttons: make sure we have a live link, then open the app with it.
-document.querySelectorAll("#installCard .grid2 button").forEach(b => {
-  b.onclick = async () => {
-    const url = currentUrl || await mintLink(false);
-    if (!url) return;
-    const scheme = SCHEMES[b.dataset.app];
-    if (scheme) window.location.href = scheme(encodeURIComponent(url));
-    const m = $("installMsg"); m.className = "msg";
-    m.textContent = "Opening " + b.textContent + "… if nothing happens, install that app first, then use Copy link.";
-  };
-});
 
 $("copyBtn").onclick = async () => {
   const url = currentUrl || await mintLink(false);
