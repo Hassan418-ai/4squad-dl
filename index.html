@@ -84,8 +84,9 @@
       <button data-app="feather">Feather</button>
     </div>
     <button id="copyBtn" class="ghost" style="margin-top:10px">Copy install link</button>
+    <button id="freshBtn" class="ghost" style="margin-top:8px">Get a fresh link</button>
     <div id="installMsg" class="msg"></div>
-    <div class="note">If a button does nothing, that app isn't installed — install it, then tap <b>Copy install link</b>, open the app, choose <b>Import / +</b> and paste. Sign it with your own Apple ID inside the app.</div>
+    <div class="note">Each link works for about <b>5 minutes</b>, then expires — so a copied link can't be reused by anyone else. If yours expired, tap <b>Get a fresh link</b>. If a sideloader button does nothing, that app isn't installed — install it, then tap <b>Copy install link</b>, open the app, choose <b>Import / +</b> and paste. Sign it with your own Apple ID inside the app.</div>
     <button id="instSignOut" class="ghost">Sign out</button>
   </div>
 
@@ -105,8 +106,10 @@
 // ─────────────────────────────────────────────────────────────────────────────
 // EDIT THESE TWO THINGS
 // ─────────────────────────────────────────────────────────────────────────────
-// 1) The public link to your compiled IPA (e.g. a GitHub Release asset).
-const IPA_URL = "https://github.com/Hassan418-ai/4squad-dl/releases/latest/download/4squadKeyboard.ipa";
+// 1) Your Cloudflare Worker base URL (no trailing slash), e.g.
+//    https://4squad-ipa.yourname.workers.dev
+//    The Worker mints a short-lived link to the PRIVATE IPA.
+const WORKER_BASE = "https://misty-block-a6b2.mh9718418.workers.dev";
 
 // 2) How each sideloader is opened. These URL schemes change between app versions;
 //    if a button doesn't work, fix its scheme here (the "Copy link" button always works).
@@ -179,25 +182,56 @@ onAuthStateChanged(auth, async (user) => {
   show("waitCard");
   accessUnsub = onSnapshot(doc(db, `apps/${APP}/access/${user.uid}`), (snap) => {
     const d = snap.data();
-    if (d && d.allowed === true && d.blocked !== true) show("installCard");
+    if (d && d.allowed === true && d.blocked !== true) { show("installCard"); mintLink(true); }
     else show("waitCard");
   });
 });
 
-// ---- Install buttons ----
+// ---- Expiring install link (minted by the Worker) ----
+let currentUrl = null;
+
+async function mintLink(silent) {
+  const m = $("installMsg");
+  if (!silent) { m.className = "msg"; m.textContent = "Getting a fresh link…"; }
+  try {
+    const user = auth.currentUser;
+    if (!user) throw new Error("signed out");
+    const idToken = await user.getIdToken();
+    const res = await fetch(`${WORKER_BASE}/mint`, { headers: { Authorization: `Bearer ${idToken}` } });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok || !data.url) throw new Error(data.error || "mint failed");
+    currentUrl = data.url;
+    if (!silent) { m.className = "msg ok"; m.textContent = "Fresh link ready (valid ~5 min)."; }
+    return currentUrl;
+  } catch (e) {
+    currentUrl = null;
+    m.className = "msg err";
+    m.textContent = "Couldn't get the install link. Tap “Get a fresh link” to try again.";
+    return null;
+  }
+}
+
+// Sideloader buttons: make sure we have a live link, then open the app with it.
 document.querySelectorAll("#installCard .grid2 button").forEach(b => {
-  b.onclick = () => {
+  b.onclick = async () => {
+    const url = currentUrl || await mintLink(false);
+    if (!url) return;
     const scheme = SCHEMES[b.dataset.app];
-    if (scheme) window.location.href = scheme(encodeURIComponent(IPA_URL));
+    if (scheme) window.location.href = scheme(encodeURIComponent(url));
     const m = $("installMsg"); m.className = "msg";
     m.textContent = "Opening " + b.textContent + "… if nothing happens, install that app first, then use Copy link.";
   };
 });
+
 $("copyBtn").onclick = async () => {
+  const url = currentUrl || await mintLink(false);
+  if (!url) return;
   const m = $("installMsg");
-  try { await navigator.clipboard.writeText(IPA_URL); m.className="msg ok"; m.textContent="Link copied. Open your sideloader → Import → paste."; }
-  catch (_) { m.className="msg"; m.textContent = IPA_URL; }
+  try { await navigator.clipboard.writeText(url); m.className = "msg ok"; m.textContent = "Link copied (valid ~5 min). Open your sideloader → Import → paste."; }
+  catch (_) { m.className = "msg"; m.textContent = url; }
 };
+
+$("freshBtn").onclick = () => mintLink(false);
 
 // ---- Owner: list + approve ----
 async function loadRequests() {
