@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>4squad Keyboard — Install</title>
+<style>
+  :root { --bg:#0b0f1a; --card:#141a2b; --line:#232c44; --text:#eef2ff; --dim:#9aa6c4; --blue:#2f7bff; --green:#27c07a; --red:#ff5a5a; }
+  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  body { margin:0; background:var(--bg); color:var(--text);
+         font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
+         min-height:100vh; display:flex; justify-content:center; padding:20px; }
+  .wrap { width:100%; max-width:440px; }
+  h1 { font-size:22px; margin:8px 0 2px; text-align:center; }
+  .sub { color:var(--dim); text-align:center; font-size:13px; margin-bottom:20px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:16px;
+          padding:18px; margin-bottom:14px; }
+  label { display:block; font-size:12px; color:var(--dim); margin:10px 0 5px; }
+  input { width:100%; padding:13px; border-radius:10px; border:1px solid var(--line);
+          background:#0e1322; color:var(--text); font-size:16px; }
+  button { width:100%; padding:14px; border:none; border-radius:11px; font-size:16px;
+           font-weight:600; color:#fff; background:var(--blue); margin-top:12px; cursor:pointer; }
+  button.ghost { background:#1d2540; }
+  button.green { background:var(--green); }
+  button:disabled { opacity:.5; }
+  .row { display:flex; gap:10px; }
+  .row button { margin-top:0; }
+  .msg { font-size:13px; margin-top:10px; min-height:18px; }
+  .msg.err { color:var(--red); } .msg.ok { color:var(--green); }
+  .hide { display:none; }
+  .pill { display:inline-block; font-size:11px; padding:3px 8px; border-radius:999px;
+          background:#1d2540; color:var(--dim); }
+  .reqitem { display:flex; align-items:center; justify-content:space-between;
+             padding:12px 0; border-bottom:1px solid var(--line); gap:10px; }
+  .reqitem:last-child { border-bottom:none; }
+  .reqitem .who { font-size:14px; } .reqitem .code { font-size:11px; color:var(--dim); }
+  .reqitem button { width:auto; margin:0; padding:9px 16px; font-size:14px; }
+  .grid2 { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:12px; }
+  .grid2 button { margin-top:0; }
+  .note { font-size:12px; color:var(--dim); line-height:1.5; margin-top:14px; }
+  .center { text-align:center; }
+  .spin { width:34px;height:34px;border:3px solid var(--line);border-top-color:var(--blue);
+          border-radius:50%;animation:s 1s linear infinite;margin:14px auto; }
+  @keyframes s { to { transform:rotate(360deg); } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>4squad Keyboard</h1>
+  <div class="sub">Sign in, get approved, then install — no file to download.</div>
+
+  <!-- SIGN IN -->
+  <div id="authCard" class="card hide">
+    <label>Your email</label>
+    <input id="email" type="email" autocomplete="email" placeholder="you@email.com">
+    <label>Password</label>
+    <input id="pass" type="password" autocomplete="current-password" placeholder="make a password">
+    <div class="row">
+      <button id="signInBtn">Sign in</button>
+      <button id="signUpBtn" class="ghost">Create account</button>
+    </div>
+    <div id="authMsg" class="msg"></div>
+    <div class="note">New here? Tap <b>Create account</b> once. After that just sign in.</div>
+  </div>
+
+  <!-- WAITING FOR APPROVAL -->
+  <div id="waitCard" class="card hide center">
+    <div class="pill">Signed in</div>
+    <div class="spin"></div>
+    <div><b>Waiting for the owner to approve you…</b></div>
+    <div class="note">Keep this page open. The moment you're approved, the install buttons appear here. You can also message the owner that you've requested access.</div>
+    <button id="waitSignOut" class="ghost">Sign out</button>
+  </div>
+
+  <!-- INSTALL -->
+  <div id="installCard" class="card hide">
+    <div class="pill" style="background:#143021;color:var(--green)">Approved ✓</div>
+    <h1 style="font-size:18px;margin-top:12px">Install the keyboard</h1>
+    <div class="note" style="margin-top:4px">Tap your sideloader app below. It opens with the keyboard ready to install. (Install that app first if you don't have it.)</div>
+    <div class="grid2">
+      <button data-app="ksign">KSign</button>
+      <button data-app="esign">ESign</button>
+      <button data-app="gbox">GBox</button>
+      <button data-app="feather">Feather</button>
+    </div>
+    <button id="copyBtn" class="ghost" style="margin-top:10px">Copy install link</button>
+    <div id="installMsg" class="msg"></div>
+    <div class="note">If a button does nothing, that app isn't installed — install it, then tap <b>Copy install link</b>, open the app, choose <b>Import / +</b> and paste. Sign it with your own Apple ID inside the app.</div>
+    <button id="instSignOut" class="ghost">Sign out</button>
+  </div>
+
+  <!-- OWNER PANEL -->
+  <div id="ownerCard" class="card hide">
+    <div class="pill" style="background:#14203a;color:var(--blue)">Owner</div>
+    <h1 style="font-size:18px;margin-top:12px">People waiting</h1>
+    <div id="reqList"></div>
+    <div id="ownerMsg" class="msg"></div>
+    <button id="ownerSignOut" class="ghost">Sign out</button>
+  </div>
+
+  <div class="note center">One owner approves everyone. Your key gate still protects the app itself.</div>
+</div>
+
+<script type="module">
+// ─────────────────────────────────────────────────────────────────────────────
+// EDIT THESE TWO THINGS
+// ─────────────────────────────────────────────────────────────────────────────
+// 1) The public link to your compiled IPA (e.g. a GitHub Release asset).
+const IPA_URL = "https://github.com/Hassan418-ai/4squad-dl/releases/latest/download/4squadKeyboard.ipa";
+
+// 2) How each sideloader is opened. These URL schemes change between app versions;
+//    if a button doesn't work, fix its scheme here (the "Copy link" button always works).
+const SCHEMES = {
+  ksign:   u => `ksign://install?url=${u}`,
+  esign:   u => `esign://install?url=${u}`,
+  gbox:    u => `gbox://install?url=${u}`,
+  feather: u => `feather://install?url=${u}`
+};
+// ─────────────────────────────────────────────────────────────────────────────
+
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword,
+         onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
+import { getFirestore, doc, setDoc, getDoc, onSnapshot, deleteDoc,
+         collection, getDocs } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyD5Qafu44oDQYAUD5J2sn6Px2b5OdHHfwE",
+  authDomain: "squadstre.firebaseapp.com",
+  projectId: "squadstre",
+  storageBucket: "squadstre.appspot.com",
+  messagingSenderId: "38440101505",
+  appId: "1:38440101505:web:a0b2952c9b6cfc817f4f80"
+};
+const OWNER_UID = "hSEYYCtE3QVeAuNMZwckCXUfcAR2";
+const APP = "keyboard";
+
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const db = getFirestore(app);
+
+const $ = id => document.getElementById(id);
+const show = id => { ["authCard","waitCard","installCard","ownerCard"].forEach(c => $(c).classList.add("hide")); if (id) $(id).classList.remove("hide"); };
+
+let accessUnsub = null;
+
+// ---- Sign in / up ----
+$("signInBtn").onclick = () => doAuth(signInWithEmailAndPassword);
+$("signUpBtn").onclick = () => doAuth(createUserWithEmailAndPassword);
+async function doAuth(fn) {
+  const email = $("email").value.trim(), pass = $("pass").value;
+  const m = $("authMsg"); m.className = "msg"; m.textContent = "";
+  if (!email || pass.length < 6) { m.className="msg err"; m.textContent="Enter your email and a password (6+ characters)."; return; }
+  try { await fn(auth, email, pass); }
+  catch (e) {
+    m.className = "msg err";
+    m.textContent = ({
+      "auth/invalid-credential":"Wrong email or password.",
+      "auth/email-already-in-use":"That email already has an account — tap Sign in.",
+      "auth/weak-password":"Password needs 6+ characters.",
+      "auth/invalid-email":"That email doesn't look right."
+    })[e.code] || "Couldn't sign in. Check your connection.";
+  }
+}
+["waitSignOut","instSignOut","ownerSignOut"].forEach(id => $(id).onclick = () => signOut(auth));
+
+// ---- Auth state ----
+onAuthStateChanged(auth, async (user) => {
+  if (accessUnsub) { accessUnsub(); accessUnsub = null; }
+  if (!user) { show("authCard"); return; }
+  if (user.uid === OWNER_UID) { show("ownerCard"); loadRequests(); return; }
+
+  // Friend: make sure a request exists, then watch our access doc live.
+  const name = (user.email || "").split("@")[0].slice(0, 40);
+  try {
+    await setDoc(doc(db, `apps/${APP}/requests/${user.uid}`),
+      { name, device: user.uid, app: APP, createdAt: new Date().toISOString() });
+  } catch (_) {}
+  show("waitCard");
+  accessUnsub = onSnapshot(doc(db, `apps/${APP}/access/${user.uid}`), (snap) => {
+    const d = snap.data();
+    if (d && d.allowed === true && d.blocked !== true) show("installCard");
+    else show("waitCard");
+  });
+});
+
+// ---- Install buttons ----
+document.querySelectorAll("#installCard .grid2 button").forEach(b => {
+  b.onclick = () => {
+    const scheme = SCHEMES[b.dataset.app];
+    if (scheme) window.location.href = scheme(encodeURIComponent(IPA_URL));
+    const m = $("installMsg"); m.className = "msg";
+    m.textContent = "Opening " + b.textContent + "… if nothing happens, install that app first, then use Copy link.";
+  };
+});
+$("copyBtn").onclick = async () => {
+  const m = $("installMsg");
+  try { await navigator.clipboard.writeText(IPA_URL); m.className="msg ok"; m.textContent="Link copied. Open your sideloader → Import → paste."; }
+  catch (_) { m.className="msg"; m.textContent = IPA_URL; }
+};
+
+// ---- Owner: list + approve ----
+async function loadRequests() {
+  const list = $("reqList"); list.innerHTML = "<div class='spin'></div>";
+  try {
+    const snap = await getDocs(collection(db, `apps/${APP}/requests`));
+    if (snap.empty) { list.innerHTML = "<div class='note'>No one waiting right now.</div>"; return; }
+    list.innerHTML = "";
+    snap.forEach(docSnap => {
+      const d = docSnap.data(), id = docSnap.id;
+      const row = document.createElement("div");
+      row.className = "reqitem";
+      row.innerHTML = `<div><div class="who">${(d.name||"No name").replace(/[<>]/g,"")}</div>
+        <div class="code">${id.slice(0,10)}…</div></div>`;
+      const btn = document.createElement("button");
+      btn.className = "green"; btn.textContent = "Approve";
+      btn.onclick = async () => {
+        btn.disabled = true; btn.textContent = "…";
+        try {
+          await setDoc(doc(db, `apps/${APP}/access/${id}`), { allowed:true, blocked:false, name: d.name || "" });
+          await deleteDoc(doc(db, `apps/${APP}/requests/${id}`));
+          row.remove();
+          if (!$("reqList").querySelector(".reqitem")) $("reqList").innerHTML = "<div class='note'>No one waiting right now.</div>";
+        } catch (e) { btn.disabled=false; btn.textContent="Approve"; $("ownerMsg").className="msg err"; $("ownerMsg").textContent="Couldn't approve, try again."; }
+      };
+      row.appendChild(btn);
+      list.appendChild(row);
+    });
+  } catch (e) { list.innerHTML = "<div class='msg err'>Couldn't load requests.</div>"; }
+}
+</script>
+</body>
+</html>
