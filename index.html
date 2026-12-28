@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>4squad Keyboard — Install</title>
+<title>Auto-drop — Install</title>
 <style>
   :root { --bg:#0b0f1a; --card:#141a2b; --line:#232c44; --text:#eef2ff; --dim:#9aa6c4; --blue:#2f7bff; --green:#27c07a; --red:#ff5a5a; }
   * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
@@ -46,7 +46,7 @@
 </head>
 <body>
 <div class="wrap">
-  <h1>4squad Keyboard</h1>
+  <h1>Auto-drop</h1>
   <div class="sub">Sign in, get approved, then install — no file to download.</div>
 
   <!-- SIGN IN -->
@@ -239,20 +239,40 @@ async function loadRequests() {
       const d = docSnap.data(), id = docSnap.id;
       const row = document.createElement("div");
       row.className = "reqitem";
-      row.innerHTML = `<div><div class="who">${(d.name||"No name").replace(/[<>]/g,"")}</div>
-        <div class="code">${id.slice(0,10)}…</div></div>`;
-      const btn = document.createElement("button");
-      btn.className = "green"; btn.textContent = "Approve";
-      btn.onclick = async () => {
-        btn.disabled = true; btn.textContent = "…";
+      const left = document.createElement("div");
+      left.innerHTML = `<div class="who">${(d.name||"No name").replace(/[<>]/g,"")}</div>
+        <div class="code">${id.slice(0,10)}…</div>`;
+      const btns = document.createElement("div");
+      btns.style.display = "flex"; btns.style.gap = "8px";
+
+      const approve = document.createElement("button");
+      approve.className = "green"; approve.textContent = "Approve";
+      const reject = document.createElement("button");
+      reject.textContent = "Reject";
+      reject.style.background = "var(--red)";
+
+      const done = () => { row.remove(); if (!$("reqList").querySelector(".reqitem")) $("reqList").innerHTML = "<div class='note'>No one waiting right now.</div>"; };
+      const fail = (b, label, msg) => { approve.disabled=false; reject.disabled=false; b.textContent=label; $("ownerMsg").className="msg err"; $("ownerMsg").textContent=msg; };
+
+      approve.onclick = async () => {
+        approve.disabled = true; reject.disabled = true; approve.textContent = "…";
         try {
           await setDoc(doc(db, `apps/${APP}/access/${id}`), { allowed:true, blocked:false, name: d.name || "" });
           await deleteDoc(doc(db, `apps/${APP}/requests/${id}`));
-          row.remove();
-          if (!$("reqList").querySelector(".reqitem")) $("reqList").innerHTML = "<div class='note'>No one waiting right now.</div>";
-        } catch (e) { btn.disabled=false; btn.textContent="Approve"; $("ownerMsg").className="msg err"; $("ownerMsg").textContent="Couldn't approve, try again."; }
+          done();
+        } catch (e) { fail(approve, "Approve", "Couldn't approve, try again."); }
       };
-      row.appendChild(btn);
+      reject.onclick = async () => {
+        approve.disabled = true; reject.disabled = true; reject.textContent = "…";
+        try {
+          await setDoc(doc(db, `apps/${APP}/access/${id}`), { allowed:false, blocked:true, name: d.name || "" });
+          await deleteDoc(doc(db, `apps/${APP}/requests/${id}`));
+          done();
+        } catch (e) { fail(reject, "Reject", "Couldn't reject, try again."); }
+      };
+
+      btns.appendChild(approve); btns.appendChild(reject);
+      row.appendChild(left); row.appendChild(btns);
       list.appendChild(row);
     });
   } catch (e) { list.innerHTML = "<div class='msg err'>Couldn't load requests.</div>"; }
