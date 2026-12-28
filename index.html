@@ -83,7 +83,7 @@
     <div id="installMsg" class="msg"></div>
     <div class="note" style="margin-top:4px">
       <b>ESign (easiest):</b> Copy link → open ESign → <b>Download</b> tab → <b>•••</b> → <b>URL</b> → paste → it downloads → <b>Sign</b> → Install.<br><br>
-      <b>KSign:</b> try Copy link → KSign import → <b>From URL</b> → paste. If that errors, tap <b>Or download the file</b> above, then KSign → <b>Import from Files</b> → pick <b>4squadKeyboard.ipa</b>.<br><br>
+      <b>KSign:</b> try Copy link → KSign import → <b>From URL</b> → paste. If that errors, tap <b>Or download the file</b> above, then KSign → <b>Import from Files</b> → pick <b>Auto-drop.ipa</b>.<br><br>
       Sign with <b>your own Apple ID</b> inside the app. If a link says expired, tap <b>Get a fresh link</b>.
     </div>
     <button id="instSignOut" class="ghost">Sign out</button>
@@ -214,7 +214,7 @@ $("dlBtn").onclick = async () => {
   const url = currentUrl || await mintLink(false);
   if (!url) return;
   const m = $("installMsg"); m.className = "msg ok";
-  m.textContent = "Downloading… when it finishes, open KSign/ESign → Import from Files → pick 4squadKeyboard.ipa.";
+  m.textContent = "Downloading… when it finishes, open KSign/ESign → Import from Files → pick Auto-drop.ipa.";
   window.location.href = url;
 };
 
