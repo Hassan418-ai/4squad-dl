@@ -240,7 +240,8 @@ async function loadRequests() {
       const row = document.createElement("div");
       row.className = "reqitem";
       const left = document.createElement("div");
-      left.innerHTML = `<div class="who">${(d.name||"No name").replace(/[<>]/g,"")}</div>
+      const plat = d.platform === "android" ? "Android" : "iPhone";
+      left.innerHTML = `<div class="who">${(d.name||"No name").replace(/[<>]/g,"")} <span class="code">· ${plat}</span></div>
         <div class="code">${id.slice(0,10)}…</div>`;
       const btns = document.createElement("div");
       btns.style.display = "flex"; btns.style.gap = "8px";
